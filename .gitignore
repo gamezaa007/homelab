@@ -1,0 +1,9 @@
+# ห้าม push รหัสผ่าน / key / ไฟล์ลับ ขึ้น GitHub
+.env
+*.key
+*.pem
+*.p12
+*secret*
+*password*
+*.kdbx
+backup/
