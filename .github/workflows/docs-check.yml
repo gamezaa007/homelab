@@ -1,0 +1,40 @@
+name: Docs Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: ดึงโค้ด
+        uses: actions/checkout@v5
+
+      - name: ตรวจลิงก์และรูปในไฟล์ .md ว่ามีไฟล์อยู่จริง
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          from urllib.parse import unquote
+          bad = 0
+          for md in pathlib.Path(".").rglob("*.md"):
+              text = re.sub(r"```.*?```", "", md.read_text(encoding="utf-8"), flags=re.S)
+              links = [a or b for a, b in re.findall(r"\]\((?:<([^>]+)>|([^)\s]+))", text)]
+              links += re.findall(r'(?:src|srcset|href)="([^"\s]+)"', text)
+              for link in links:
+                  if re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:|#|//", link):
+                      continue
+                  path = unquote(link.split("#")[0].split("?")[0])
+                  target = pathlib.Path(path.lstrip("/")) if path.startswith("/") else md.parent / path
+                  if not target.exists():
+                      print(f"::error file={md}::ไม่พบไฟล์ {link}")
+                      bad += 1
+          print(f"ลิงก์เสีย {bad} จุด")
+          sys.exit(bool(bad))
+          PY
